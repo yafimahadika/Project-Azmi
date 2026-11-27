@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Hasil Deteksi{% endblock %}
+
+{% block content %}
+<div class="page-heading">
+    <div>
+        <p class="text-muted mb-1">Hasil klasifikasi</p>
+        <h1>Hasil Deteksi</h1>
+    </div>
+    <a href="{{ url_for('main.detect') }}" class="btn btn-primary">Deteksi Lagi</a>
+</div>
+
+<section class="result-panel result-border-{{ detection.predicted_label }}">
+    <div>
+        <span class="result-label">Kategori</span>
+        <h2>{{ detection.predicted_name }}</h2>
+    </div>
+    <div class="result-meta">
+        <div>
+            <span>Probability kelas Spam/Phishing</span>
+            <strong>{{ "%.2f"|format(detection.probability * 100) }}%</strong>
+        </div>
+        <div>
+            <span>Waktu Deteksi</span>
+            <strong>{{ detection.created_at.strftime("%Y-%m-%d %H:%M") }}</strong>
+        </div>
+    </div>
+</section>
+
+<section class="content-panel mt-4">
+    <h2 class="panel-title">Email</h2>
+    <p class="fw-semibold mb-2">{{ detection.subject }}</p>
+    <p class="preserve-text mb-0">{{ detection.body }}</p>
+</section>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Login Admin{% endblock %}
+
+{% block content %}
+<canvas class="login-network" id="loginNetwork" aria-hidden="true"></canvas>
+
+<section class="login-panel neon-login">
+    <div class="login-header">
+        <div class="lock-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" role="img">
+                <path d="M7 10V8a5 5 0 0 1 10 0v2" />
+                <rect x="5" y="10" width="14" height="10" rx="2" />
+                <path d="M12 14v3" />
+            </svg>
+        </div>
+        <h1>LOGIN</h1>
+    </div>
+
+    <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+        <div class="neon-field">
+            {{ form.email.label(class="form-label") }}
+            {{ form.email(class="form-control", placeholder="Masukkan email admin", autocomplete="email") }}
+            {% for error in form.email.errors %}<div class="invalid-hint">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="neon-field">
+            {{ form.password.label(class="form-label") }}
+            {{ form.password(class="form-control", placeholder="Masukkan password", autocomplete="current-password") }}
+            {% for error in form.password.errors %}<div class="invalid-hint">{{ error }}</div>{% endfor %}
+        </div>
+        {{ form.submit(class="btn neon-submit w-100", value="SIGN IN") }}
+    </form>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/login.js') }}"></script>
+{% endblock %}

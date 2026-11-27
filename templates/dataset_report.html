@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Laporan Pengujian{% endblock %}
+
+{% block content %}
+<div class="page-heading">
+    <div>
+        <p class="text-muted mb-1">{{ result.filename }}</p>
+        <h1>Laporan Pengujian</h1>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline-secondary" href="{{ url_for('main.export_report_csv', id=result.id) }}">Export CSV</a>
+        <button class="btn btn-primary" type="button" onclick="window.print()">Cetak</button>
+    </div>
+</div>
+
+<section class="content-panel mb-4">
+    <form class="selection-toolbar" method="get">
+        <div>
+            <label class="form-label" for="reportEvaluationSelect">Pilih Dataset</label>
+            <select class="form-select" id="reportEvaluationSelect" name="id">
+                {% for item in evaluations %}
+                    <option value="{{ item.id }}" {% if item.id == result.id %}selected{% endif %}>
+                        {{ item.filename }} - {{ item.created_at.strftime("%Y-%m-%d %H:%M") }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <button class="btn btn-primary" type="submit">Tampilkan</button>
+    </form>
+</section>
+
+<section class="content-panel mb-4">
+    <div class="result-summary-grid">
+        <div><span>Data Awal</span><strong>{{ result.initial_total }}</strong></div>
+        <div><span>Teks Kosong</span><strong>{{ result.blank_text }}</strong></div>
+        <div><span>Duplikasi</span><strong>{{ result.duplicate_count }}</strong></div>
+        <div><span>Setelah Cleaning</span><strong>{{ result.after_cleaning }}</strong></div>
+        <div><span>Data Diuji</span><strong>{{ result.tested_total }}</strong></div>
+    </div>
+</section>
+
+<section class="content-panel mb-4">
+    <div class="result-summary-grid">
+        <div><span>Label 0</span><strong>{{ result.label_counts["0"] }}</strong></div>
+        <div><span>Label 1</span><strong>{{ result.label_counts["1"] }}</strong></div>
+        <div><span>Prediksi Legitimate</span><strong>{{ result.legitimate }}</strong></div>
+        <div><span>Prediksi Spam/Phishing</span><strong>{{ result.phishing }}</strong></div>
+    </div>
+</section>
+
+<section class="content-panel">
+    <div class="table-responsive app-table-wrap">
+        <table class="table app-table compact-table sortable-table align-middle">
+            <thead>
+            <tr>
+                <th>Metric</th>
+                <th>Nilai</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr><td>Accuracy</td><td>{% if result.accuracy is not none %}{{ "%.2f"|format(result.accuracy) }}%{% else %}-{% endif %}</td></tr>
+            <tr><td>Precision</td><td>{% if result.precision is not none %}{{ "%.2f"|format(result.precision) }}%{% else %}-{% endif %}</td></tr>
+            <tr><td>Recall</td><td>{% if result.recall is not none %}{{ "%.2f"|format(result.recall) }}%{% else %}-{% endif %}</td></tr>
+            <tr><td>F1-Score</td><td>{% if result.f1 is not none %}{{ "%.2f"|format(result.f1) }}%{% else %}-{% endif %}</td></tr>
+            <tr><td>TN / FP / FN / TP</td><td>{{ result.confusion_matrix.tn }} / {{ result.confusion_matrix.fp }} / {{ result.confusion_matrix.fn }} / {{ result.confusion_matrix.tp }}</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

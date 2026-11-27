@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}Laporan{% endblock %}
+
+{% block content %}
+<div class="page-heading">
+    <div>
+        <p class="text-muted mb-1">Rekap riwayat</p>
+        <h1>Laporan</h1>
+    </div>
+    <a href="{{ url_for('main.export_report_csv') }}" class="btn btn-outline-secondary">Export CSV</a>
+</div>
+
+<section class="content-panel mb-4">
+    <form class="row g-3" method="get">
+        <div class="col-md-5">
+            <label class="form-label" for="start_date">Tanggal Mulai</label>
+            <input class="form-control" id="start_date" name="start_date" type="date" value="{{ start_date }}">
+        </div>
+        <div class="col-md-5">
+            <label class="form-label" for="end_date">Tanggal Selesai</label>
+            <input class="form-control" id="end_date" name="end_date" type="date" value="{{ end_date }}">
+        </div>
+        <div class="col-md-2 d-flex align-items-end">
+            <button class="btn btn-primary w-100" type="submit">Filter</button>
+        </div>
+    </form>
+</section>
+
+<div class="stats-grid mb-4">
+    <div class="stat-card">
+        <span>Total Data</span>
+        <strong>{{ detections|length }}</strong>
+    </div>
+    <div class="stat-card">
+        <span>Legitimate</span>
+        <strong>{{ summary.get("Legitimate", 0) }}</strong>
+    </div>
+    <div class="stat-card">
+        <span>Spam/Phishing</span>
+        <strong>{{ summary.get("Spam/Phishing", 0) }}</strong>
+    </div>
+</div>
+
+<section class="content-panel">
+    {% if detections %}
+        <div class="table-responsive app-table-wrap">
+            <table class="table app-table sortable-table align-middle">
+                <thead>
+                <tr>
+                    <th>Waktu</th>
+                    <th>Subject</th>
+                    <th>Hasil</th>
+                    <th>Probability</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for item in detections %}
+                <tr>
+                    <td>{{ item.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+                    <td>{{ item.subject }}</td>
+                    <td><span class="badge result-{{ item.predicted_label }}">{{ item.predicted_name }}</span></td>
+                    <td>{{ "%.2f"|format(item.probability * 100) }}%</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="empty-state">Tidak ada data laporan pada filter ini.</p>
+    {% endif %}
+</section>
+{% endblock %}

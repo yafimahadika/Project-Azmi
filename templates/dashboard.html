@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-heading">
+    <div>
+        <p class="text-muted mb-1">Selamat datang, {{ current_user.name }}</p>
+        <h1>Dashboard</h1>
+    </div>
+    <a href="{{ url_for('main.dataset_test') }}" class="btn btn-primary">Upload Dataset</a>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <span>Total Data Diuji</span>
+        <strong>{{ result.total if result else 0 }}</strong>
+    </div>
+    <div class="stat-card">
+        <span>Legitimate</span>
+        <strong>{{ result.legitimate if result else 0 }}</strong>
+    </div>
+    <div class="stat-card">
+        <span>Spam/Phishing</span>
+        <strong>{{ result.phishing if result else 0 }}</strong>
+    </div>
+</div>
+
+<section class="content-panel mt-4">
+    <div class="panel-header">
+        <h2>Hasil Pengujian Terakhir</h2>
+        <a href="{{ url_for('main.dataset_result') }}" class="btn btn-outline-secondary btn-sm">Lihat Hasil</a>
+    </div>
+    {% if result %}
+        <div class="result-summary-grid">
+            <div>
+                <span>File Dataset</span>
+                <strong>{{ result.filename }}</strong>
+            </div>
+            <div>
+                <span>Data Setelah Cleaning</span>
+                <strong>{{ result.after_cleaning }}</strong>
+            </div>
+            <div>
+                <span>Data Diuji</span>
+                <strong>{{ result.tested_total }}</strong>
+            </div>
+            <div>
+                <span>Accuracy</span>
+                <strong>{% if result.accuracy is not none %}{{ "%.2f"|format(result.accuracy) }}%{% else %}-{% endif %}</strong>
+            </div>
+        </div>
+    {% else %}
+        <p class="empty-state">Belum ada dataset yang diuji.</p>
+    {% endif %}
+</section>
+
+{% if result %}
+<section class="chart-grid mt-4">
+    <div class="content-panel chart-panel">
+        <div class="panel-header">
+            <h2>Distribusi Label Dataset</h2>
+        </div>
+        <div class="chart-canvas-box">
+            {% set label_safe = result.cleaned_label_counts["0"]|float %}
+            {% set label_phishing = result.cleaned_label_counts["1"]|float %}
+            {% set label_total = label_safe + label_phishing %}
+            {% set label_percent = (label_safe / label_total * 100) if label_total else 0 %}
+            <svg class="svg-result-chart" viewBox="0 0 100 100" width="220" height="220" role="img" aria-label="Distribusi label dataset" style="width:220px;height:220px;max-width:100%;display:block;margin:0 auto;overflow:visible">
+                <circle cx="50" cy="50" r="38" fill="none" stroke="#ffe94e" stroke-width="18"></circle>
+                <circle
+                    cx="50"
+                    cy="50"
+                    r="38"
+                    fill="none"
+                    stroke="#2e9e5e"
+                    stroke-width="18"
+                    pathLength="100"
+                    stroke-dasharray="{{ label_percent }} {{ 100 - label_percent }}"
+                    transform="rotate(-90 50 50)"
+                ></circle>
+                <circle cx="50" cy="50" r="26" fill="#ffffff" stroke="#ffffff" stroke-width="2"></circle>
+            </svg>
+            <div class="css-chart-legend">
+                <span><i style="background:#2e9e5e"></i><b>Legitimate</b></span>
+                <span><i style="background:#ffe94e"></i><b>Spam/Phishing</b></span>
+            </div>
+            <div class="distribution-bars" aria-label="Grafik label dataset">
+                <div class="distribution-row">
+                    <span>Legitimate</span>
+                    <div class="distribution-track"><b class="safe-bar" style="width: {{ label_percent }}%"></b></div>
+                    <strong>{{ result.cleaned_label_counts["0"] }}</strong>
+                </div>
+                <div class="distribution-row">
+                    <span>Spam/Phishing</span>
+                    <div class="distribution-track"><b class="warning-bar" style="width: {{ 100 - label_percent }}%"></b></div>
+                    <strong>{{ result.cleaned_label_counts["1"] }}</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="content-panel chart-panel">
+        <div class="panel-header">
+            <h2>Distribusi Prediksi Model</h2>
+        </div>
+        <div class="chart-canvas-box">
+            {% set prediction_safe = result.legitimate|float %}
+            {% set prediction_phishing = result.phishing|float %}
+            {% set prediction_total = prediction_safe + prediction_phishing %}
+            {% set prediction_percent = (prediction_safe / prediction_total * 100) if prediction_total else 0 %}
+            <svg class="svg-result-chart" viewBox="0 0 100 100" width="220" height="220" role="img" aria-label="Distribusi prediksi model" style="width:220px;height:220px;max-width:100%;display:block;margin:0 auto;overflow:visible">
+                <circle cx="50" cy="50" r="38" fill="none" stroke="#ffe94e" stroke-width="18"></circle>
+                <circle
+                    cx="50"
+                    cy="50"
+                    r="38"
+                    fill="none"
+                    stroke="#2e9e5e"
+                    stroke-width="18"
+                    pathLength="100"
+                    stroke-dasharray="{{ prediction_percent }} {{ 100 - prediction_percent }}"
+                    transform="rotate(-90 50 50)"
+                ></circle>
+                <circle cx="50" cy="50" r="26" fill="#ffffff" stroke="#ffffff" stroke-width="2"></circle>
+            </svg>
+            <div class="css-chart-legend">
+                <span><i style="background:#2e9e5e"></i><b>Legitimate</b></span>
+                <span><i style="background:#ffe94e"></i><b>Spam/Phishing</b></span>
+            </div>
+            <div class="distribution-bars" aria-label="Grafik prediksi model">
+                <div class="distribution-row">
+                    <span>Legitimate</span>
+                    <div class="distribution-track"><b class="safe-bar" style="width: {{ prediction_percent }}%"></b></div>
+                    <strong>{{ result.legitimate }}</strong>
+                </div>
+                <div class="distribution-row">
+                    <span>Spam/Phishing</span>
+                    <div class="distribution-track"><b class="warning-bar" style="width: {{ 100 - prediction_percent }}%"></b></div>
+                    <strong>{{ result.phishing }}</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

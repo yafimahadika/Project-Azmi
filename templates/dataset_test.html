@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Pengujian Dataset{% endblock %}
+
+{% block content %}
+<div class="page-heading">
+    <div>
+        <h1>Upload Dataset</h1>
+    </div>
+</div>
+
+<section class="content-panel mb-4">
+    {% if not model_artifacts_ready %}
+    <div class="alert alert-warning">
+        Artefak model belum lengkap. Letakkan <strong>phishing_cnn.keras</strong>,
+        <strong>tokenizer.pkl</strong>, dan <strong>model_config.json</strong> di folder <strong>models/</strong>.
+    </div>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data" novalidate>
+        {{ form.hidden_tag() }}
+        <div class="row g-3">
+            <div class="col-lg-7">
+                {{ form.dataset.label(class="form-label") }}
+                {{ form.dataset(class="form-control") }}
+                {% for error in form.dataset.errors %}<div class="invalid-hint">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-lg-3">
+                {{ form.limit.label(class="form-label") }}
+                {{ form.limit(class="form-control", min="1", max="5000") }}
+                {% for error in form.limit.errors %}<div class="invalid-hint">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-lg-2 d-flex align-items-end">
+                {{ form.submit(class="btn btn-primary w-100") }}
+            </div>
+        </div>
+    </form>
+</section>
+
+{% if result %}
+<section class="content-panel mb-4">
+    <div class="panel-header">
+        <h2>Ringkasan Pengujian</h2>
+        <a href="{{ url_for('main.dataset_result') }}" class="btn btn-outline-secondary btn-sm">Lihat Detail</a>
+    </div>
+    <div class="table-responsive app-table-wrap">
+        <table class="table app-table compact-table align-middle">
+            <tbody>
+            <tr><th>Data Awal</th><td>{{ result.initial_total }}</td><th>Teks Kosong</th><td>{{ result.blank_text }}</td></tr>
+            <tr><th>Duplikasi</th><td>{{ result.duplicate_count }}</td><th>Data Setelah Cleaning</th><td>{{ result.after_cleaning }}</td></tr>
+            <tr><th>Data Diuji</th><td>{{ result.tested_total }}</td><th>Prediksi Spam/Phishing</th><td>{{ result.phishing }}</td></tr>
+            <tr><th>Accuracy</th><td>{% if result.accuracy is not none %}{{ "%.2f"|format(result.accuracy) }}%{% else %}-{% endif %}</td><th>F1-Score</th><td>{% if result.f1 is not none %}{{ "%.2f"|format(result.f1) }}%{% else %}-{% endif %}</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="content-panel">
+    <div class="panel-header">
+        <h2>Contoh Hasil Prediksi</h2>
+    </div>
+    <div class="table-responsive app-table-wrap">
+        <table class="table app-table sample-table sortable-table align-middle">
+            <thead>
+            <tr>
+                <th>Teks</th>
+                <th>Label Aktual</th>
+                <th>Prediksi</th>
+                <th>Probability</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for item in result.samples %}
+            <tr>
+                <td>{{ item.text }}</td>
+                <td>{{ item.actual }}</td>
+                <td>{{ item.predicted }}</td>
+                <td>{{ "%.2f"|format(item.probability * 100) }}%</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

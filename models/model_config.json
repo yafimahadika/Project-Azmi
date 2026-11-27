@@ -1,0 +1,9 @@
+{
+    "max_words": 30000,
+    "max_len": 500,
+    "threshold": 0.5,
+    "label_mapping": {
+        "0": "Legitimate",
+        "1": "Spam/Phishing"
+    }
+}

@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}Riwayat Pengujian{% endblock %}
+
+{% macro sort_link(column, label) %}
+    {% set next_direction = 'asc' if sort != column or direction == 'desc' else 'desc' %}
+    <a class="sort-link" href="{{ url_for('main.history', q=q, sort=column, direction=next_direction) }}">
+        <span>{{ label }}</span>
+        <span class="sort-icon {% if sort == column %}active{% endif %}" aria-hidden="true">
+            {% if sort == column and direction == 'asc' %}
+                <svg viewBox="0 0 24 24"><path d="m7 14 5-5 5 5"/></svg>
+            {% elif sort == column %}
+                <svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg>
+            {% else %}
+                <svg viewBox="0 0 24 24"><path d="m8 9 4-4 4 4"/><path d="m8 15 4 4 4-4"/></svg>
+            {% endif %}
+        </span>
+    </a>
+{% endmacro %}
+
+{% block content %}
+<div class="page-heading">
+    <div>
+        <p class="text-muted mb-1">Data tersimpan</p>
+        <h1>Riwayat Pengujian</h1>
+    </div>
+    <a href="{{ url_for('main.dataset_test') }}" class="btn btn-primary">Upload Dataset</a>
+</div>
+
+<section class="content-panel">
+    <form class="table-toolbar" method="get">
+        <div class="search-field">
+            <span aria-hidden="true">
+                <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 3.5 3.5"/></svg>
+            </span>
+            <input type="search" name="q" value="{{ q }}" placeholder="Cari nama dataset atau ID">
+        </div>
+        <input type="hidden" name="sort" value="{{ sort }}">
+        <input type="hidden" name="direction" value="{{ direction }}">
+        <button class="btn btn-primary" type="submit">Search</button>
+        {% if q %}
+            <a class="btn btn-outline-secondary" href="{{ url_for('main.history') }}">Reset</a>
+        {% endif %}
+    </form>
+
+    {% if pagination.items %}
+        <div class="table-responsive app-table-wrap">
+            <table class="table app-table align-middle">
+                <thead>
+                <tr>
+                    <th>{{ sort_link('created_at', 'Waktu') }}</th>
+                    <th>{{ sort_link('filename', 'Dataset') }}</th>
+                    <th>{{ sort_link('tested_total', 'Data Diuji') }}</th>
+                    <th>{{ sort_link('accuracy', 'Accuracy') }}</th>
+                    <th>{{ sort_link('f1', 'F1-Score') }}</th>
+                    <th class="no-sort">Aksi</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for item in pagination.items %}
+                <tr>
+                    <td>
+                        <span class="table-date">{{ item.created_at.strftime("%Y-%m-%d") }}</span>
+                        <span class="table-time">{{ item.created_at.strftime("%H:%M") }}</span>
+                    </td>
+                    <td>
+                        <strong class="dataset-name">{{ item.filename }}</strong>
+                        <span class="table-id">ID #{{ item.id }}</span>
+                    </td>
+                    <td>{{ item.tested_total or item.after_cleaning }}</td>
+                    <td>{% if item.accuracy is not none %}{{ "%.2f"|format(item.accuracy) }}%{% else %}-{% endif %}</td>
+                    <td>{% if item.f1 is not none %}{{ "%.2f"|format(item.f1) }}%{% else %}-{% endif %}</td>
+                    <td>
+                        <div class="action-group">
+                            <a class="icon-action" href="{{ url_for('main.dataset_result', id=item.id) }}" title="Detail">
+                                <svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </a>
+                            <button
+                                class="icon-action"
+                                type="button"
+                                title="Edit"
+                                data-bs-toggle="modal"
+                                data-bs-target="#editEvaluationModal"
+                                data-edit-url="{{ url_for('main.edit_dataset_evaluation', evaluation_id=item.id) }}"
+                                data-filename="{{ item.filename }}"
+                            >
+                                <svg viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="m14 7 3 3"/></svg>
+                            </button>
+                            <button
+                                class="icon-action danger"
+                                type="button"
+                                title="Delete"
+                                data-bs-toggle="modal"
+                                data-bs-target="#deleteEvaluationModal"
+                                data-delete-url="{{ url_for('main.delete_dataset_evaluation', evaluation_id=item.id) }}"
+                                data-filename="{{ item.filename }}"
+                            >
+                                <svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M6 7l1 14h10l1-14"/><path d="M9 7V4h6v3"/></svg>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if pagination.pages > 1 %}
+        <nav class="pagination-row" aria-label="Navigasi halaman">
+            {% if pagination.has_prev %}
+                <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('main.history', page=pagination.prev_num, q=q, sort=sort, direction=direction) }}">Sebelumnya</a>
+            {% endif %}
+            <span>Halaman {{ pagination.page }} dari {{ pagination.pages }}</span>
+            {% if pagination.has_next %}
+                <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('main.history', page=pagination.next_num, q=q, sort=sort, direction=direction) }}">Berikutnya</a>
+            {% endif %}
+        </nav>
+        {% endif %}
+    {% else %}
+        <p class="empty-state">Belum ada riwayat pengujian dataset.</p>
+    {% endif %}
+</section>
+
+<div class="modal fade" id="editEvaluationModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content modern-modal" method="post" id="editEvaluationForm">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="modal-header">
+                <div>
+                    <p class="modal-kicker">Edit</p>
+                    <h2 class="modal-title">Ubah Nama Dataset</h2>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <label class="form-label" for="editFilename">Nama Dataset</label>
+                <input class="form-control" id="editFilename" name="filename" maxlength="255" required>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-primary">Simpan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="deleteEvaluationModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content modern-modal delete-modal" method="post" id="deleteEvaluationForm">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="modal-header">
+                <div>
+                    <p class="modal-kicker">Delete</p>
+                    <h2 class="modal-title">Hapus Riwayat?</h2>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0">Data <strong id="deleteFilename">dataset</strong> akan dihapus dari riwayat pengujian.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-danger">Delete</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

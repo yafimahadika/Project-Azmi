@@ -1,0 +1,327 @@
+{% extends "base.html" %}
+
+{% block title %}Hasil Pengujian{% endblock %}
+
+{% block content %}
+<div class="page-heading">
+    <div>
+        <p class="text-muted mb-1">{{ result.filename }}</p>
+        <h1>Hasil Pengujian</h1>
+    </div>
+    <a href="{{ url_for('main.dataset_report', id=result.id) }}" class="btn btn-primary">Laporan</a>
+</div>
+
+<section class="content-panel mb-4">
+    <form class="selection-toolbar" method="get">
+        <div>
+            <label class="form-label" for="evaluationSelect">Pilih Dataset</label>
+            <select class="form-select" id="evaluationSelect" name="id">
+                {% for item in evaluations %}
+                    <option value="{{ item.id }}" {% if item.id == result.id %}selected{% endif %}>
+                        {{ item.filename }} - {{ item.created_at.strftime("%Y-%m-%d %H:%M") }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <button class="btn btn-primary" type="submit">Tampilkan</button>
+    </form>
+</section>
+
+<section class="chart-grid mb-4">
+    <div class="content-panel chart-panel">
+        <div class="panel-header">
+            <h2>Ketentuan Label Dataset</h2>
+        </div>
+        <div class="result-chart-stack">
+            <div class="chart-canvas-box">
+                {% set label_safe = result.cleaned_label_counts["0"]|float %}
+                {% set label_phishing = result.cleaned_label_counts["1"]|float %}
+                {% set label_total = label_safe + label_phishing %}
+                {% set label_percent = (label_safe / label_total * 100) if label_total else 0 %}
+                <svg class="svg-result-chart" viewBox="0 0 100 100" width="220" height="220" role="img" aria-label="Distribusi label dataset" style="width:220px;height:220px;max-width:100%;display:block;margin:0 auto;overflow:visible">
+                    <circle cx="50" cy="50" r="38" fill="none" stroke="#ffe94e" stroke-width="18"></circle>
+                    <circle
+                        cx="50"
+                        cy="50"
+                        r="38"
+                        fill="none"
+                        stroke="#2e9e5e"
+                        stroke-width="18"
+                        pathLength="100"
+                        stroke-dasharray="{{ label_percent }} {{ 100 - label_percent }}"
+                        transform="rotate(-90 50 50)"
+                    ></circle>
+                    <circle cx="50" cy="50" r="26" fill="#ffffff" stroke="#ffffff" stroke-width="2"></circle>
+                </svg>
+                <div class="css-chart-legend">
+                    <span><i style="background:#2e9e5e"></i><b>Legitimate</b></span>
+                    <span><i style="background:#ffe94e"></i><b>Spam/Phishing</b></span>
+                </div>
+                <div class="distribution-bars" aria-label="Grafik label dataset">
+                    <div class="distribution-row">
+                        <span>Legitimate</span>
+                        <div class="distribution-track"><b class="safe-bar" style="width: {{ label_percent }}%"></b></div>
+                        <strong>{{ result.cleaned_label_counts["0"] }}</strong>
+                    </div>
+                    <div class="distribution-row">
+                        <span>Spam/Phishing</span>
+                        <div class="distribution-track"><b class="warning-bar" style="width: {{ 100 - label_percent }}%"></b></div>
+                        <strong>{{ result.cleaned_label_counts["1"] }}</strong>
+                    </div>
+                </div>
+            </div>
+            <div class="table-responsive app-table-wrap chart-data-table">
+                <table class="table app-table compact-table align-middle">
+                    <tbody>
+                    <tr><th>Aman / Legitimate</th><td>{{ result.cleaned_label_counts["0"] }}</td></tr>
+                    <tr><th>Spam/Phishing</th><td>{{ result.cleaned_label_counts["1"] }}</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="content-panel chart-panel">
+        <div class="panel-header">
+            <h2>Distribusi Prediksi</h2>
+        </div>
+        <div class="result-chart-stack">
+            <div class="chart-canvas-box">
+                {% set prediction_safe = result.legitimate|float %}
+                {% set prediction_phishing = result.phishing|float %}
+                {% set prediction_total = prediction_safe + prediction_phishing %}
+                {% set prediction_percent = (prediction_safe / prediction_total * 100) if prediction_total else 0 %}
+                <svg class="svg-result-chart" viewBox="0 0 100 100" width="220" height="220" role="img" aria-label="Distribusi prediksi model" style="width:220px;height:220px;max-width:100%;display:block;margin:0 auto;overflow:visible">
+                    <circle cx="50" cy="50" r="38" fill="none" stroke="#ffe94e" stroke-width="18"></circle>
+                    <circle
+                        cx="50"
+                        cy="50"
+                        r="38"
+                        fill="none"
+                        stroke="#2e9e5e"
+                        stroke-width="18"
+                        pathLength="100"
+                        stroke-dasharray="{{ prediction_percent }} {{ 100 - prediction_percent }}"
+                        transform="rotate(-90 50 50)"
+                    ></circle>
+                    <circle cx="50" cy="50" r="26" fill="#ffffff" stroke="#ffffff" stroke-width="2"></circle>
+                </svg>
+                <div class="css-chart-legend">
+                    <span><i style="background:#2e9e5e"></i><b>Legitimate</b></span>
+                    <span><i style="background:#ffe94e"></i><b>Spam/Phishing</b></span>
+                </div>
+                <div class="distribution-bars" aria-label="Grafik prediksi model">
+                    <div class="distribution-row">
+                        <span>Legitimate</span>
+                        <div class="distribution-track"><b class="safe-bar" style="width: {{ prediction_percent }}%"></b></div>
+                        <strong>{{ result.legitimate }}</strong>
+                    </div>
+                    <div class="distribution-row">
+                        <span>Spam/Phishing</span>
+                        <div class="distribution-track"><b class="warning-bar" style="width: {{ 100 - prediction_percent }}%"></b></div>
+                        <strong>{{ result.phishing }}</strong>
+                    </div>
+                </div>
+            </div>
+            <div class="table-responsive app-table-wrap chart-data-table">
+                <table class="table app-table compact-table align-middle">
+                    <tbody>
+                    <tr><th>Prediksi Legitimate</th><td>{{ result.legitimate }}</td></tr>
+                    <tr><th>Prediksi Spam/Phishing</th><td>{{ result.phishing }}</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="content-panel mb-4">
+    <div class="panel-header">
+        <h2>Ringkasan Dataset</h2>
+    </div>
+    <div class="table-responsive app-table-wrap">
+        <table class="table app-table compact-table align-middle">
+            <tbody>
+            <tr><th>Data Awal</th><td>{{ result.initial_total }}</td><th>Teks Kosong</th><td>{{ result.blank_text }}</td></tr>
+            <tr><th>Duplikasi</th><td>{{ result.duplicate_count }}</td><th>Data Setelah Cleaning</th><td>{{ result.after_cleaning }}</td></tr>
+            <tr><th>Data Diuji</th><td>{{ result.tested_total }}</td><th>Label Dievaluasi</th><td>{{ result.evaluated }}</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="content-panel mb-4">
+    <div class="panel-header">
+        <h2>Metrik Evaluasi</h2>
+    </div>
+    <div class="table-responsive app-table-wrap">
+        <table class="table app-table compact-table align-middle">
+            <thead>
+            <tr>
+                <th>Accuracy</th>
+                <th>Precision</th>
+                <th>Recall</th>
+                <th>F1-Score</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+                <td>{% if result.accuracy is not none %}{{ "%.2f"|format(result.accuracy) }}%{% else %}-{% endif %}</td>
+                <td>{% if result.precision is not none %}{{ "%.2f"|format(result.precision) }}%{% else %}-{% endif %}</td>
+                <td>{% if result.recall is not none %}{{ "%.2f"|format(result.recall) }}%{% else %}-{% endif %}</td>
+                <td>{% if result.f1 is not none %}{{ "%.2f"|format(result.f1) }}%{% else %}-{% endif %}</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="content-panel mb-4">
+    <div class="panel-header">
+        <h2>Confusion Matrix</h2>
+    </div>
+    <div class="table-responsive app-table-wrap">
+        <table class="table app-table compact-table align-middle text-center">
+            <thead>
+            <tr>
+                <th></th>
+                <th>Prediksi Legitimate</th>
+                <th>Prediksi Spam/Phishing</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+                <th>Aktual Legitimate</th>
+                <td>{{ result.confusion_matrix.tn }}</td>
+                <td>{{ result.confusion_matrix.fp }}</td>
+            </tr>
+            <tr>
+                <th>Aktual Spam/Phishing</th>
+                <td>{{ result.confusion_matrix.fn }}</td>
+                <td>{{ result.confusion_matrix.tp }}</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="content-panel">
+    <div class="panel-header">
+        <div>
+            <h2>Sampel Prediksi</h2>
+            <p class="panel-subtitle mb-0">{{ result.samples|length }} dari {{ result.tested_total }} data uji tersimpan</p>
+        </div>
+        <div class="sample-controls">
+            <label for="samplePageSize">Tampilkan</label>
+            <select class="form-select form-select-sm" id="samplePageSize" data-page-size-control="samplePredictionTable">
+                <option value="5" selected>5</option>
+                <option value="10">10</option>
+                <option value="25">25</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+                <option value="all">All</option>
+            </select>
+            <a href="{{ url_for('main.dataset_test') }}" class="btn btn-outline-secondary btn-sm">Upload Lagi</a>
+        </div>
+    </div>
+    <div class="table-responsive app-table-wrap">
+        <table class="table app-table sample-table sortable-table paginated-table align-middle" id="samplePredictionTable" data-default-page-size="5">
+            <thead>
+            <tr>
+                <th>No</th>
+                <th>Teks Email</th>
+                <th>Aktual</th>
+                <th>Prediksi</th>
+                <th>Probability</th>
+                <th class="no-sort">Aksi</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for item in result.samples %}
+            <tr>
+                <td class="sample-number">{{ loop.index }}</td>
+                <td>
+                    <span class="sample-email-preview">{{ item.text }}</span>
+                </td>
+                <td>
+                    <span class="status-badge {{ 'badge-warning' if item.actual == 1 else 'badge-success' }}">
+                        {{ 'Spam/Phishing' if item.actual == 1 else 'Legitimate' }}
+                    </span>
+                </td>
+                <td>
+                    <span class="status-badge {{ 'badge-warning' if item.predicted == 'Spam/Phishing' else 'badge-success' }}">
+                        {{ item.predicted }}
+                    </span>
+                </td>
+                <td><strong>{{ "%.2f"|format(item.probability * 100) }}%</strong></td>
+                <td>
+                    <div class="action-group">
+                        <button
+                            class="icon-action"
+                            type="button"
+                            title="Lihat teks email"
+                            data-bs-toggle="modal"
+                            data-bs-target="#sampleTextModal"
+                            data-sample-number="{{ loop.index }}"
+                            data-sample-actual="{{ 'Spam/Phishing' if item.actual == 1 else 'Legitimate' }}"
+                            data-sample-predicted="{{ item.predicted }}"
+                            data-sample-probability="{{ '%.2f'|format(item.probability * 100) }}%"
+                            data-sample-text="{{ item.text }}"
+                        >
+                            <svg viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="table-pagination" data-pagination-for="samplePredictionTable">
+        <span class="pagination-info">Menampilkan 0 data</span>
+        <div class="pagination-actions">
+            <button class="btn btn-outline-secondary btn-sm" type="button" data-page-action="prev">Previous</button>
+            <span class="pagination-page">1 / 1</span>
+            <button class="btn btn-outline-secondary btn-sm" type="button" data-page-action="next">Next</button>
+        </div>
+    </div>
+</section>
+
+<div class="modal fade" id="sampleTextModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content modern-modal">
+            <div class="modal-header">
+                <div>
+                    <p class="modal-kicker">Teks Email</p>
+                    <h2 class="modal-title" id="sampleTextTitle">Sampel Prediksi</h2>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="sample-modal-meta">
+                    <div>
+                        <span>Aktual</span>
+                        <strong id="sampleActual">-</strong>
+                    </div>
+                    <div>
+                        <span>Prediksi</span>
+                        <strong id="samplePredicted">-</strong>
+                    </div>
+                    <div>
+                        <span>Probability</span>
+                        <strong id="sampleProbability">-</strong>
+                    </div>
+                </div>
+                <div class="prediction-reason-box">
+                    <h3>Alasan Prediksi</h3>
+                    <p id="sampleReasonSummary">-</p>
+                    <ul id="sampleReasonList"></ul>
+                </div>
+                <div class="sample-text-box" id="sampleFullText"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Deteksi Email{% endblock %}
+
+{% block content %}
+<div class="page-heading">
+    <div>
+        <p class="text-muted mb-1">Form klasifikasi</p>
+        <h1>Deteksi Email</h1>
+    </div>
+</div>
+
+<section class="content-panel">
+    <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+        <div class="mb-3">
+            {{ form.subject.label(class="form-label") }}
+            {{ form.subject(class="form-control", placeholder="Masukkan subject email") }}
+            {% for error in form.subject.errors %}<div class="invalid-hint">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="mb-4">
+            {{ form.body.label(class="form-label") }}
+            {{ form.body(class="form-control", rows="10", placeholder="Masukkan isi/body email") }}
+            {% for error in form.body.errors %}<div class="invalid-hint">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="d-flex justify-content-end">
+            {{ form.submit(class="btn btn-primary") }}
+        </div>
+    </form>
+</section>
+{% endblock %}
